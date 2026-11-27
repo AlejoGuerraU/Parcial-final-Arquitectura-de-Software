@@ -1,0 +1,1432 @@
+{
+  "info": {
+    "name": "Hotel Price Comparator - QA",
+    "description": "Pruebas funcionales de la API REST (GET, POST, versionamiento por header, HATEOAS, paginación, Redis, códigos HTTP, observabilidad). Ejecutar en orden. Cada ejecución usa una ciudad única para no depender de datos previos.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8081"
+    },
+    {
+      "key": "apiVersion",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Versionamiento (X-API-Version)",
+      "item": [
+        {
+          "name": "TC-V01 GET sin header X-API-Version -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Cuerpo de error JSON con status y message\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.status).to.eql(400);",
+                  "  pm.expect(b.message).to.be.a(\"string\");",
+                  "  pm.expect(b.message).to.include(\"X-API-Version\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/hotels/cheapest?currency=USD"
+          }
+        },
+        {
+          "name": "TC-V02 GET con version no soportada (2) -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Cuerpo de error JSON con status y message\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.status).to.eql(400);",
+                  "  pm.expect(b.message).to.be.a(\"string\");",
+                  "  pm.expect(b.message).to.include(\"X-API-Version\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "2"
+              }
+            ],
+            "url": "{{baseUrl}}/api/hotels/cheapest?currency=USD"
+          }
+        },
+        {
+          "name": "TC-V03 POST sin header X-API-Version -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Cuerpo de error JSON con status y message\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.status).to.eql(400);",
+                  "  pm.expect(b.message).to.be.a(\"string\");",
+                  "  pm.expect(b.message).to.include(\"X-API-Version\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rates",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelName\": \"No debe crearse\",\n  \"city\": \"{{qaCity}}\",\n  \"address\": \"Calle QA 123\",\n  \"stars\": 4,\n  \"seasonName\": \"Alta\",\n  \"startDate\": \"2026-12-01\",\n  \"endDate\": \"2027-01-15\",\n  \"pricePerNight\": 250,\n  \"currency\": \"USD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-V04 GET con X-API-Version: 1 -> 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/hotels/cheapest?currency=USD&size=1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - POST registrar tarifas",
+      "item": [
+        {
+          "name": "TC-P01 Crear tarifa + hotel nuevo (temporada Alta) -> 201",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ts = Date.now();",
+                  "    pm.collectionVariables.set(\"qaCity\", \"QA-City-\" + ts);",
+                  "    pm.collectionVariables.set(\"hotelName\", \"Hotel QA \" + ts);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201 Created\", () => pm.response.to.have.status(201));",
+                  "    pm.test(\"Header Location apunta al recurso creado\", () => {",
+                  "      const b = pm.response.json();",
+                  "      pm.expect(pm.response.headers.get(\"Location\")).to.match(new RegExp(\"/api/rates/\" + b.rateId + \"$\"));",
+                  "    });",
+                  "    pm.test(\"Respuesta JSON (application/hal+json)\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"json\"));",
+                  "    pm.test(\"Campos persistidos correctamente\", () => {",
+                  "      const b = pm.response.json();",
+                  "      pm.expect(b.rateId).to.be.a(\"number\");",
+                  "      pm.expect(b.hotelId).to.be.a(\"number\");",
+                  "      pm.expect(b.hotelName).to.eql(pm.collectionVariables.get(\"hotelName\"));",
+                  "      pm.expect(b.city).to.eql(pm.collectionVariables.get(\"qaCity\"));",
+                  "      pm.expect(b.seasonName).to.eql(\"Alta\");",
+                  "      pm.expect(b.pricePerNight).to.eql(250);",
+                  "      pm.expect(b.currency).to.eql(\"USD\");",
+                  "    });",
+                  "    pm.test(\"HATEOAS: _links.self y _links.cheapest\", () => {",
+                  "      const l = pm.response.json()._links;",
+                  "      pm.expect(l.self.href).to.include(\"/api/rates/\");",
+                  "      pm.expect(l.cheapest.href).to.include(\"/api/hotels/cheapest\");",
+                  "    });",
+                  "    const b = pm.response.json();",
+                  "    pm.collectionVariables.set(\"rateAltaId\", b.rateId);",
+                  "    pm.collectionVariables.set(\"hotelId\", b.hotelId);",
+                  "    pm.collectionVariables.set(\"selfHref\", b._links.self.href);",
+                  "    pm.collectionVariables.set(\"cheapestHref\", b._links.cheapest.href);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rates",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelName\": \"{{hotelName}}\",\n  \"city\": \"{{qaCity}}\",\n  \"address\": \"Calle QA 123\",\n  \"stars\": 4,\n  \"seasonName\": \"Alta\",\n  \"startDate\": \"2026-12-01\",\n  \"endDate\": \"2027-01-15\",\n  \"pricePerNight\": 250,\n  \"currency\": \"USD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-P02 Crear tarifa con hotelId existente (temporada Media) -> 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "    pm.test(\"Reutiliza el mismo hotel\", () => pm.expect(pm.response.json().hotelId).to.eql(Number(pm.collectionVariables.get(\"hotelId\"))));",
+                  "    pm.test(\"Moneda normalizada a mayúsculas\", () => pm.expect(pm.response.json().currency).to.eql(\"USD\"));",
+                  "    pm.collectionVariables.set(\"rateMediaId\", pm.response.json().rateId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rates",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelId}},\n  \"seasonName\": \"Media\",\n  \"startDate\": \"2027-03-01\",\n  \"endDate\": \"2027-05-31\",\n  \"pricePerNight\": 180,\n  \"currency\": \"usd\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-P03 Mismo nombre+ciudad no duplica hotel (temporada Baja) -> 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "    pm.test(\"Mismo hotelId (sin duplicar hotel)\", () => pm.expect(pm.response.json().hotelId).to.eql(Number(pm.collectionVariables.get(\"hotelId\"))));",
+                  "    pm.collectionVariables.set(\"rateBajaId\", pm.response.json().rateId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rates",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelName\": \"{{hotelName}}\",\n  \"city\": \"{{qaCity}}\",\n  \"address\": \"Calle QA 123\",\n  \"stars\": 4,\n  \"seasonName\": \"Baja\",\n  \"startDate\": \"2027-06-01\",\n  \"endDate\": \"2027-08-31\",\n  \"pricePerNight\": 120,\n  \"currency\": \"USD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-P04 Campos obligatorios ausentes -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Cuerpo de error JSON con status y message\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.status).to.eql(400);",
+                  "  pm.expect(b.message).to.be.a(\"string\");",
+                  "  pm.expect(b.message).to.include(\"seasonName\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rates",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelName\": \"X\",\n  \"city\": \"Y\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-P05 endDate anterior a startDate -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Cuerpo de error JSON con status y message\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.status).to.eql(400);",
+                  "  pm.expect(b.message).to.be.a(\"string\");",
+                  "  pm.expect(b.message).to.include(\"endDate\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rates",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelName\": \"{{hotelName}}\",\n  \"city\": \"{{qaCity}}\",\n  \"address\": \"Calle QA 123\",\n  \"stars\": 4,\n  \"seasonName\": \"Alta\",\n  \"startDate\": \"2027-02-10\",\n  \"endDate\": \"2027-02-01\",\n  \"pricePerNight\": 250,\n  \"currency\": \"USD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-P06 pricePerNight = 0 -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Cuerpo de error JSON con status y message\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.status).to.eql(400);",
+                  "  pm.expect(b.message).to.be.a(\"string\");",
+                  "  pm.expect(b.message).to.include(\"pricePerNight\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rates",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelName\": \"{{hotelName}}\",\n  \"city\": \"{{qaCity}}\",\n  \"address\": \"Calle QA 123\",\n  \"stars\": 4,\n  \"seasonName\": \"Alta\",\n  \"startDate\": \"2026-12-01\",\n  \"endDate\": \"2027-01-15\",\n  \"pricePerNight\": 0,\n  \"currency\": \"USD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-P07 currency inválida (US) -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Cuerpo de error JSON con status y message\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.status).to.eql(400);",
+                  "  pm.expect(b.message).to.be.a(\"string\");",
+                  "  pm.expect(b.message).to.include(\"currency\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rates",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelName\": \"{{hotelName}}\",\n  \"city\": \"{{qaCity}}\",\n  \"address\": \"Calle QA 123\",\n  \"stars\": 4,\n  \"seasonName\": \"Alta\",\n  \"startDate\": \"2026-12-01\",\n  \"endDate\": \"2027-01-15\",\n  \"pricePerNight\": 250,\n  \"currency\": \"US\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-P08 stars fuera de rango (6) -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Cuerpo de error JSON con status y message\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.status).to.eql(400);",
+                  "  pm.expect(b.message).to.be.a(\"string\");",
+                  "  pm.expect(b.message).to.include(\"stars\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rates",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelName\": \"{{hotelName}}\",\n  \"city\": \"{{qaCity}}\",\n  \"address\": \"Calle QA 123\",\n  \"stars\": 6,\n  \"seasonName\": \"Alta\",\n  \"startDate\": \"2026-12-01\",\n  \"endDate\": \"2027-01-15\",\n  \"pricePerNight\": 250,\n  \"currency\": \"USD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-P09 Sin hotelId ni hotelName/city -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Cuerpo de error JSON con status y message\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.status).to.eql(400);",
+                  "  pm.expect(b.message).to.be.a(\"string\");",
+                  "  pm.expect(b.message).to.include(\"hotelId\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rates",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"seasonName\": \"Alta\",\n  \"startDate\": \"2027-01-01\",\n  \"endDate\": \"2027-01-31\",\n  \"pricePerNight\": 100,\n  \"currency\": \"USD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-P10 hotelId inexistente -> 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Cuerpo de error JSON con status y message\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.status).to.eql(404);",
+                  "  pm.expect(b.message).to.be.a(\"string\");",
+                  "  pm.expect(b.message).to.include(\"Hotel not found\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rates",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": 999999999,\n  \"seasonName\": \"Alta\",\n  \"startDate\": \"2027-01-01\",\n  \"endDate\": \"2027-01-31\",\n  \"pricePerNight\": 100,\n  \"currency\": \"USD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-P11 JSON mal formado -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Cuerpo de error JSON con status y message\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.status).to.eql(400);",
+                  "  pm.expect(b.message).to.be.a(\"string\");",
+                  "  ",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rates",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"hotelName\": \"roto\", ",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-P12 Fecha con formato inválido -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Cuerpo de error JSON con status y message\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.status).to.eql(400);",
+                  "  pm.expect(b.message).to.be.a(\"string\");",
+                  "  ",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rates",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelName\": \"{{hotelName}}\",\n  \"city\": \"{{qaCity}}\",\n  \"address\": \"Calle QA 123\",\n  \"stars\": 4,\n  \"seasonName\": \"Alta\",\n  \"startDate\": \"01/12/2026\",\n  \"endDate\": \"2027-01-15\",\n  \"pricePerNight\": 250,\n  \"currency\": \"USD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - GET tarifa por id",
+      "item": [
+        {
+          "name": "TC-G01 GET /api/rates/{id} existente -> 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "    pm.test(\"Devuelve la tarifa solicitada\", () => pm.expect(pm.response.json().rateId).to.eql(Number(pm.collectionVariables.get(\"rateAltaId\"))));",
+                  "    pm.test(\"HATEOAS self coincide con la URL pedida\", () => pm.expect(pm.response.json()._links.self.href).to.match(/\\/api\\/rates\\/\\d+$/));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rates/{{rateAltaId}}"
+          }
+        },
+        {
+          "name": "TC-G02 GET /api/rates/{id} inexistente -> 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Cuerpo de error JSON con status y message\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.status).to.eql(404);",
+                  "  pm.expect(b.message).to.be.a(\"string\");",
+                  "  pm.expect(b.message).to.include(\"Rate not found\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rates/999999999"
+          }
+        },
+        {
+          "name": "TC-G03 GET /api/rates/abc (id no numérico) -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Cuerpo de error JSON con status y message\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.status).to.eql(400);",
+                  "  pm.expect(b.message).to.be.a(\"string\");",
+                  "  ",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rates/abc"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - GET tarifas más económicas",
+      "item": [
+        {
+          "name": "TC-C01 Ordenadas por precio ascendente (ciudad QA) -> 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "    pm.test(\"Content-Type hal+json\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/hal+json\"));",
+                  "    const items = (pm.response.json()._embedded || {}).hotelRateResponseList || [];",
+                  "    pm.test(\"3 tarifas de la ciudad QA\", () => pm.expect(pm.response.json().page.totalElements).to.eql(3));",
+                  "    pm.test(\"Orden ascendente por pricePerNight\", () => {",
+                  "      const prices = items.map(i => i.pricePerNight);",
+                  "      pm.expect(prices).to.eql([...prices].sort((a, b) => a - b));",
+                  "      pm.expect(prices[0]).to.eql(120);",
+                  "    });",
+                  "    pm.test(\"Todas son de la ciudad y moneda filtradas\", () => items.forEach(i => {",
+                  "      pm.expect(i.city).to.eql(pm.collectionVariables.get(\"qaCity\"));",
+                  "      pm.expect(i.currency).to.eql(\"USD\");",
+                  "    }));",
+                  "    pm.test(\"Cada item tiene _links.self\", () => items.forEach(i => pm.expect(i._links.self.href).to.include(\"/api/rates/\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/hotels/cheapest?city={{qaCity}}&currency=USD"
+          }
+        },
+        {
+          "name": "TC-C02 Filtro ciudad insensible a mayúsculas -> 200",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.url.addQueryParams([{ key: \"city\", value: pm.collectionVariables.get(\"qaCity\").toLowerCase() }]);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "    pm.test(\"Encuentra las 3 tarifas\", () => pm.expect(pm.response.json().page.totalElements).to.eql(3));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/hotels/cheapest?currency=USD"
+          }
+        },
+        {
+          "name": "TC-C03 Filtro por fecha (2027-04-10 solo temporada Media) -> 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "    const items = (pm.response.json()._embedded || {}).hotelRateResponseList || [];",
+                  "    pm.test(\"Solo 1 tarifa vigente en esa fecha\", () => pm.expect(items.length).to.eql(1));",
+                  "    pm.test(\"Es la temporada Media\", () => pm.expect(items[0].seasonName).to.eql(\"Media\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/hotels/cheapest?city={{qaCity}}&date=2027-04-10&currency=USD"
+          }
+        },
+        {
+          "name": "TC-C04 Filtro por moneda sin resultados (EUR) -> 200 vacío",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "    pm.test(\"Sin resultados\", () => {",
+                  "      pm.expect(pm.response.json().page.totalElements).to.eql(0);",
+                  "      pm.expect(pm.response.json()._embedded).to.be.undefined;",
+                  "    });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/hotels/cheapest?city={{qaCity}}&currency=EUR"
+          }
+        },
+        {
+          "name": "TC-C05 currency inválida (XX1) -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Cuerpo de error JSON con status y message\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.status).to.eql(400);",
+                  "  pm.expect(b.message).to.be.a(\"string\");",
+                  "  pm.expect(b.message).to.include(\"currency\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/hotels/cheapest?currency=XX1"
+          }
+        },
+        {
+          "name": "TC-C06 sort con propiedad no permitida -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Cuerpo de error JSON con status y message\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.status).to.eql(400);",
+                  "  pm.expect(b.message).to.be.a(\"string\");",
+                  "  pm.expect(b.message).to.include(\"sort property not allowed\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/hotels/cheapest?currency=USD&sort=hotel.name"
+          }
+        },
+        {
+          "name": "TC-C07 Fecha con formato inválido -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Cuerpo de error JSON con status y message\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.status).to.eql(400);",
+                  "  pm.expect(b.message).to.be.a(\"string\");",
+                  "  ",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/hotels/cheapest?currency=USD&date=10-04-2027"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - Paginación",
+      "item": [
+        {
+          "name": "TC-PG01 Página 0, size=1 -> metadatos y links first/next/last",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "    const b = pm.response.json();",
+                  "    pm.test(\"page: number=0, size=1, totalElements=3, totalPages=3\", () => pm.expect(b.page).to.eql({ number: 0, size: 1, totalElements: 3, totalPages: 3 }));",
+                  "    pm.test(\"1 elemento y es el más barato (120)\", () => {",
+                  "      pm.expect(b._embedded.hotelRateResponseList.length).to.eql(1);",
+                  "      pm.expect(b._embedded.hotelRateResponseList[0].pricePerNight).to.eql(120);",
+                  "    });",
+                  "    pm.test(\"Links self, first, next, last presentes; prev ausente\", () => {",
+                  "      pm.expect(b._links).to.have.all.keys(\"self\", \"first\", \"next\", \"last\");",
+                  "      pm.expect(b._links.next.href).to.include(\"page=1\");",
+                  "      pm.expect(b._links.last.href).to.include(\"page=2\");",
+                  "    });",
+                  "    pm.collectionVariables.set(\"nextHref\", b._links.next.href);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/hotels/cheapest?city={{qaCity}}&currency=USD&page=0&size=1"
+          }
+        },
+        {
+          "name": "TC-PG02 Seguir link next (HATEOAS) -> página 1 con prev y next",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "    const b = pm.response.json();",
+                  "    pm.test(\"page.number = 1\", () => pm.expect(b.page.number).to.eql(1));",
+                  "    pm.test(\"Segundo más barato (180)\", () => pm.expect(b._embedded.hotelRateResponseList[0].pricePerNight).to.eql(180));",
+                  "    pm.test(\"Links prev y next presentes\", () => pm.expect(b._links).to.include.all.keys(\"prev\", \"next\", \"first\", \"last\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              }
+            ],
+            "url": "{{nextHref}}"
+          }
+        },
+        {
+          "name": "TC-PG03 Última página -> sin link next",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "    const b = pm.response.json();",
+                  "    pm.test(\"Más caro al final (250)\", () => pm.expect(b._embedded.hotelRateResponseList[0].pricePerNight).to.eql(250));",
+                  "    pm.test(\"Sin next, con prev\", () => {",
+                  "      pm.expect(b._links).to.not.have.property(\"next\");",
+                  "      pm.expect(b._links).to.have.property(\"prev\");",
+                  "    });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/hotels/cheapest?city={{qaCity}}&currency=USD&page=2&size=1"
+          }
+        },
+        {
+          "name": "TC-PG04 Página fuera de rango -> 200 vacío",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "    pm.test(\"Sin elementos\", () => pm.expect(pm.response.json()._embedded).to.be.undefined);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/hotels/cheapest?city={{qaCity}}&currency=USD&page=50&size=1"
+          }
+        },
+        {
+          "name": "TC-PG05 Tamaño por defecto = 10",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"page.size = 10\", () => pm.expect(pm.response.json().page.size).to.eql(10));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/hotels/cheapest?city={{qaCity}}&currency=USD"
+          }
+        },
+        {
+          "name": "TC-PG06 sort=pricePerNight,desc permitido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "    const items = (pm.response.json()._embedded || {}).hotelRateResponseList || [];",
+                  "    pm.test(\"Orden descendente\", () => pm.expect(items[0].pricePerNight).to.eql(250));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/hotels/cheapest?city={{qaCity}}&currency=USD&sort=pricePerNight,desc"
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - HATEOAS",
+      "item": [
+        {
+          "name": "TC-H01 Seguir _links.self de la tarifa creada -> 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "    pm.test(\"Misma tarifa\", () => pm.expect(pm.response.json().rateId).to.eql(Number(pm.collectionVariables.get(\"rateAltaId\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              }
+            ],
+            "url": "{{selfHref}}"
+          }
+        },
+        {
+          "name": "TC-H02 Seguir _links.cheapest de la tarifa -> 200 con la tarifa incluida",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "    const items = (pm.response.json()._embedded || {}).hotelRateResponseList || [];",
+                  "    pm.test(\"Incluye la tarifa creada\", () => pm.expect(items.map(i => i.rateId)).to.include(Number(pm.collectionVariables.get(\"rateAltaId\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              }
+            ],
+            "url": "{{cheapestHref}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 - Caché Redis",
+      "item": [
+        {
+          "name": "TC-R01 Primera consulta (llena la caché)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "    pm.collectionVariables.set(\"cacheBody\", JSON.stringify(pm.response.json()));",
+                  "    pm.collectionVariables.set(\"cacheMs1\", pm.response.responseTime);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/hotels/cheapest?city={{qaCity}}&currency=USD&page=0&size=7"
+          }
+        },
+        {
+          "name": "TC-R02 Segunda consulta idéntica (servida desde caché)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "    pm.test(\"Más rápida que la primera (cache hit en Redis)\", () => pm.expect(pm.response.responseTime).to.be.below(Number(pm.collectionVariables.get(\"cacheMs1\"))));",
+                  "    pm.test(\"Respuesta idéntica a la primera\", () => pm.expect(pm.response.json()).to.eql(JSON.parse(pm.collectionVariables.get(\"cacheBody\"))));",
+                  "    console.log(\"Tiempo 1a consulta: \" + pm.collectionVariables.get(\"cacheMs1\") + \" ms | 2a (cache): \" + pm.response.responseTime + \" ms\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/hotels/cheapest?city={{qaCity}}&currency=USD&page=0&size=7"
+          }
+        },
+        {
+          "name": "TC-R03 POST nueva tarifa más barata (invalida la caché)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "    pm.collectionVariables.set(\"ratePromoId\", pm.response.json().rateId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rates",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelId}},\n  \"seasonName\": \"Promoción\",\n  \"startDate\": \"2027-02-01\",\n  \"endDate\": \"2027-02-28\",\n  \"pricePerNight\": 99,\n  \"currency\": \"USD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-R04 Misma consulta tras POST -> datos frescos (caché invalidada)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "    const items = (pm.response.json()._embedded || {}).hotelRateResponseList || [];",
+                  "    pm.test(\"totalElements pasó de 3 a 4\", () => pm.expect(pm.response.json().page.totalElements).to.eql(4));",
+                  "    pm.test(\"La nueva tarifa (99) es ahora la más barata\", () => {",
+                  "      pm.expect(items[0].rateId).to.eql(Number(pm.collectionVariables.get(\"ratePromoId\")));",
+                  "      pm.expect(items[0].pricePerNight).to.eql(99);",
+                  "    });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/hotels/cheapest?city={{qaCity}}&currency=USD&page=0&size=7"
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 - Observabilidad y documentación",
+      "item": [
+        {
+          "name": "TC-O01 /actuator/health (sin header de versión) -> UP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "    pm.test(\"status UP\", () => pm.expect(pm.response.json().status).to.eql(\"UP\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/actuator/health"
+          }
+        },
+        {
+          "name": "TC-O02 /actuator/prometheus expone métricas HTTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "    pm.test(\"Incluye http_server_requests_seconds\", () => pm.expect(pm.response.text()).to.include(\"http_server_requests_seconds\"));",
+                  "    pm.test(\"Incluye métricas de caché\", () => pm.expect(pm.response.text()).to.match(/cache_|lettuce_/));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/actuator/prometheus"
+          }
+        },
+        {
+          "name": "TC-O03 /v3/api-docs documenta los endpoints",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "    const paths = Object.keys(pm.response.json().paths);",
+                  "    pm.test(\"OpenAPI incluye /api/rates y /api/hotels/cheapest\", () => {",
+                  "      pm.expect(paths).to.include(\"/api/rates\");",
+                  "      pm.expect(paths).to.include(\"/api/hotels/cheapest\");",
+                  "    });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v3/api-docs"
+          }
+        },
+        {
+          "name": "TC-O04 Ruta inexistente -> 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{apiVersion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/no-existe"
+          }
+        }
+      ]
+    }
+  ]
+}
