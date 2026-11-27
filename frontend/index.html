@@ -5,6 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Comparador de Hoteles</title>
   <link rel="stylesheet" href="styles.css">
+  <script>
+    // Configuración de entorno: API_URL apunta al backend en Render.
+    // Si no se define, el frontend usa rutas relativas (útil en local con proxy).
+    window._env_ = {
+      API_URL: '__API_URL__'
+    };
+  </script>
   <script src="https://unpkg.com/vue@3.4.38/dist/vue.global.prod.js"></script>
 </head>
 <body>

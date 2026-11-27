@@ -1,13 +1,17 @@
 const API_VERSION = '1';
 
-// Los _links HATEOAS vienen como URL absolutas; se convierten a rutas relativas
-// para que pasen siempre por el proxy de nginx (mismo origen, sin CORS).
+// URL base del backend. En local (mismo origen) queda vacío.
+// En Render se inyecta via window._env_.API_URL (ver index.html).
+const API_BASE = (window._env_ && window._env_.API_URL) ? window._env_.API_URL.replace(/\/$/, '') : '';
+
+// Convierte un href a URL absoluta apuntando al backend correcto.
+// Si API_BASE está definido, lo usa como origen; si no, mantiene ruta relativa.
 function toRelative(href) {
   try {
     const u = new URL(href, window.location.origin);
-    return u.pathname + u.search;
+    return API_BASE + u.pathname + u.search;
   } catch {
-    return href;
+    return API_BASE + href;
   }
 }
 
@@ -75,7 +79,7 @@ Vue.createApp({
     },
     async checkHealth() {
       try {
-        const r = await fetch('/actuator/health');
+        const r = await fetch(API_BASE + '/actuator/health');
         const b = await r.json();
         this.health = b.status === 'UP' ? 'up' : 'down';
       } catch {
