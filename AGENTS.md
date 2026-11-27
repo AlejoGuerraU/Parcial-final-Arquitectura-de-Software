@@ -27,14 +27,15 @@
 
 ## PERSONA 3 - QA
 
-- [ ] Matriz de pruebas.
-- [ ] Postman.
-- [ ] Pruebas GET.
-- [ ] Pruebas POST.
-- [ ] Pruebas HATEOAS.
-- [ ] Pruebas de paginación.
-- [ ] Pruebas Redis.
-- [ ] Resultados.
+- [x] Matriz de pruebas.
+- [x] Postman.
+- [x] Pruebas GET.
+- [x] Pruebas POST.
+- [x] Pruebas HATEOAS.
+- [x] Pruebas de paginación.
+- [x] Pruebas Redis.
+- [x] Resultados.
+- [x] Frontend (Vue 3 + nginx).
 
 ## PERSONA 4 - DOCUMENTATION
 
