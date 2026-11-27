@@ -14,21 +14,29 @@ param(
     [switch]$SkipJava
 )
 
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
 $root = Split-Path -Parent $PSScriptRoot
 $qa = Join-Path $root "qa"
 $out = Join-Path $qa "resultados"
 $collection = Join-Path $qa "postman/HotelRates.postman_collection.json"
 New-Item -ItemType Directory -Force $out | Out-Null
 
+# Windows PowerShell 5.1 escribe UTF-16 con Tee-Object; se fuerza UTF-8 para que GitHub lo muestre como texto
+function Save-Utf8([string]$path, [string]$text) {
+    [IO.File]::WriteAllText($path, $text, (New-Object System.Text.UTF8Encoding $false))
+}
+
 function Invoke-Newman([string]$name, [string]$baseUrl) {
     Write-Host "`n=== Newman: $name ($baseUrl) ===" -ForegroundColor Cyan
-    npx -y newman@6.2.1 run $collection `
+    $log = npx -y newman@6.2.1 run $collection `
         --env-var "baseUrl=$baseUrl" `
         --reporters cli,json,junit `
         --reporter-json-export (Join-Path $out "newman-$name.json") `
         --reporter-junit-export (Join-Path $out "newman-$name-junit.xml") `
-        --color off | Tee-Object -FilePath (Join-Path $out "newman-$name.txt") | Out-Host
+        --color off | Out-String
     $code = $LASTEXITCODE
+    Save-Utf8 (Join-Path $out "newman-$name.txt") $log
+    $log | Out-Host
     return $code
 }
 
@@ -47,7 +55,8 @@ foreach ($k in (docker exec hotel-redis redis-cli --scan --pattern "cheapestHote
 }
 $redis += ""
 $redis += (docker exec hotel-redis redis-cli INFO stats | Select-String "keyspace_(hits|misses)")
-$redis | Tee-Object -FilePath (Join-Path $out "redis-evidencia.txt")
+Save-Utf8 (Join-Path $out "redis-evidencia.txt") ($redis -join "`n")
+$redis
 
 $javaExit = 0
 if (-not $SkipJava) {
@@ -55,8 +64,9 @@ if (-not $SkipJava) {
     Push-Location (Join-Path $root "demo/demo")
     $mvnLog = mvn -B test 2>&1
     $javaExit = $LASTEXITCODE
-    $mvnLog | Select-String -Pattern "Tests run:|FAIL|expected:|BUILD" |
-        Tee-Object -FilePath (Join-Path $out "maven-tests.txt")
+    $summary = ($mvnLog | Select-String -Pattern "Tests run:|FAIL|expected:|BUILD" | ForEach-Object { $_.Line }) -join "`n"
+    Save-Utf8 (Join-Path $out "maven-tests.txt") $summary
+    $summary
     Pop-Location
 }
 

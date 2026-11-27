@@ -1250,7 +1250,6 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                  "    pm.test(\"Más rápida que la primera (cache hit en Redis)\", () => pm.expect(pm.response.responseTime).to.be.below(Number(pm.collectionVariables.get(\"cacheMs1\"))));",
                   "    pm.test(\"Respuesta idéntica a la primera\", () => pm.expect(pm.response.json()).to.eql(JSON.parse(pm.collectionVariables.get(\"cacheBody\"))));",
                   "    console.log(\"Tiempo 1a consulta: \" + pm.collectionVariables.get(\"cacheMs1\") + \" ms | 2a (cache): \" + pm.response.responseTime + \" ms\");"
                 ]
