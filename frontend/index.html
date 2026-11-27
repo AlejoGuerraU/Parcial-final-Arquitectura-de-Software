@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="es">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,157 +10,191 @@
     // Configuración de entorno: API_URL apunta al backend en Render.
     // Si no se define, el frontend usa rutas relativas (útil en local con proxy).
     window._env_ = {
-      API_URL: '__API_URL__'
+      API_URL: 'https://parcial-final-arquitectura-de-software.onrender.com'
     };
   </script>
   <script src="https://unpkg.com/vue@3.4.38/dist/vue.global.prod.js"></script>
 </head>
+
 <body>
-<div id="app" v-cloak>
-  <header class="topbar">
-    <div class="brand">
-      <span class="logo">◆</span>
-      <div>
-        <h1>Comparador de Hoteles</h1>
-        <p class="sub">API REST v{{ apiVersion }} · HATEOAS · Redis · Paginación</p>
+  <div id="app" v-cloak>
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo">◆</span>
+        <div>
+          <h1>Comparador de Hoteles</h1>
+          <p class="sub">API REST v{{ apiVersion }} · HATEOAS · Redis · Paginación</p>
+        </div>
       </div>
-    </div>
-    <nav class="tools">
-      <a href="/swagger-ui.html" target="_blank">Swagger</a>
-      <a :href="'http://' + host + ':9090'" target="_blank">Prometheus</a>
-      <a :href="'http://' + host + ':3000'" target="_blank">Grafana</a>
-      <span class="health" :class="health">{{ healthLabel }}</span>
-    </nav>
-  </header>
+      <nav class="tools">
+        <a href="/swagger-ui.html" target="_blank">Swagger</a>
+        <a :href="'http://' + host + ':9090'" target="_blank">Prometheus</a>
+        <a :href="'http://' + host + ':3000'" target="_blank">Grafana</a>
+        <span class="health" :class="health">{{ healthLabel }}</span>
+      </nav>
+    </header>
 
-  <main>
-    <section class="tabs">
-      <button :class="{active: tab==='search'}" @click="tab='search'">Tarifas más económicas</button>
-      <button :class="{active: tab==='create'}" @click="tab='create'">Registrar tarifa</button>
-    </section>
+    <main>
+      <section class="tabs">
+        <button :class="{active: tab==='search'}" @click="tab='search'">Tarifas más económicas</button>
+        <button :class="{active: tab==='create'}" @click="tab='create'">Registrar tarifa</button>
+      </section>
 
-    <!-- ============ BUSCAR ============ -->
-    <section v-if="tab==='search'" class="card">
-      <form class="filters" @submit.prevent="search(0)">
-        <label>Ciudad <input v-model="filters.city" placeholder="Todas"></label>
-        <label>Fecha de estadía <input type="date" v-model="filters.date"></label>
-        <label>Moneda
-          <select v-model="filters.currency">
-            <option>USD</option><option>COP</option><option>EUR</option>
-          </select>
-        </label>
-        <label>Por página
-          <select v-model.number="filters.size">
-            <option :value="5">5</option><option :value="10">10</option><option :value="20">20</option>
-          </select>
-        </label>
-        <button class="primary" type="submit" :disabled="loading">{{ loading ? 'Buscando…' : 'Buscar' }}</button>
-      </form>
-
-      <div v-if="error" class="alert error"><b>{{ error.status }}</b> {{ error.message }}</div>
-
-      <div v-if="result">
-        <div class="meta">
-          <span>{{ result.page.totalElements }} tarifas · página {{ result.page.number + 1 }} de {{ Math.max(result.page.totalPages,1) }}</span>
-          <span class="badge" :title="'Tiempo de respuesta'">{{ lastMs }} ms</span>
-        </div>
-
-        <p v-if="rates.length === 0" class="empty">No hay tarifas para esos filtros.</p>
-
-        <div class="table-wrap" v-else>
-          <table>
-            <thead>
-              <tr><th>#</th><th>Hotel</th><th>Ciudad</th><th>Temporada</th><th>Vigencia</th><th class="num">Precio/noche</th><th></th></tr>
-            </thead>
-            <tbody>
-              <tr v-for="(r, i) in rates" :key="r.rateId" :class="{best: i===0 && result.page.number===0}">
-                <td>{{ result.page.number * result.page.size + i + 1 }}</td>
-                <td>
-                  <b>{{ r.hotelName }}</b>
-                  <span class="stars" v-if="r.stars">{{ '★'.repeat(r.stars) }}</span>
-                </td>
-                <td>{{ r.city }}</td>
-                <td><span class="pill">{{ r.seasonName }}</span></td>
-                <td class="muted">{{ r.startDate }} → {{ r.endDate }}</td>
-                <td class="num price">{{ money(r.pricePerNight, r.currency) }}</td>
-                <td><button class="link" @click="openDetail(r._links.self.href)">Detalle</button></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Paginación guiada por los _links HATEOAS -->
-        <div class="pager">
-          <button v-for="rel in ['first','prev','next','last']" :key="rel"
-                  :disabled="!result._links[rel] || loading"
-                  @click="follow(result._links[rel].href)">{{ labels[rel] }}</button>
-        </div>
-
-        <details class="links">
-          <summary>Enlaces HATEOAS de la página</summary>
-          <ul><li v-for="(l, rel) in result._links" :key="rel"><code>{{ rel }}</code> {{ l.href }}</li></ul>
-        </details>
-      </div>
-    </section>
-
-    <!-- ============ CREAR ============ -->
-    <section v-if="tab==='create'" class="card">
-      <form class="grid" @submit.prevent="create">
-        <fieldset>
-          <legend>Hotel</legend>
-          <label>Nombre * <input v-model="form.hotelName" required maxlength="150"></label>
-          <label>Ciudad * <input v-model="form.city" required maxlength="100"></label>
-          <label>Dirección <input v-model="form.address" maxlength="255"></label>
-          <label>Estrellas
-            <select v-model.number="form.stars"><option v-for="n in 5" :value="n">{{ n }}</option></select>
-          </label>
-        </fieldset>
-        <fieldset>
-          <legend>Tarifa</legend>
-          <label>Temporada *
-            <select v-model="form.seasonName">
-              <option>Alta</option><option>Media</option><option>Baja</option><option>Promoción</option>
+      <!-- ============ BUSCAR ============ -->
+      <section v-if="tab==='search'" class="card">
+        <form class="filters" @submit.prevent="search(0)">
+          <label>Ciudad <input v-model="filters.city" placeholder="Todas"></label>
+          <label>Fecha de estadía <input type="date" v-model="filters.date"></label>
+          <label>Moneda
+            <select v-model="filters.currency">
+              <option>USD</option>
+              <option>COP</option>
+              <option>EUR</option>
             </select>
           </label>
-          <label>Desde * <input type="date" v-model="form.startDate" required></label>
-          <label>Hasta * <input type="date" v-model="form.endDate" required></label>
-          <label>Precio por noche * <input type="number" step="0.01" min="0.01" v-model.number="form.pricePerNight" required></label>
-          <label>Moneda *
-            <select v-model="form.currency"><option>USD</option><option>COP</option><option>EUR</option></select>
+          <label>Por página
+            <select v-model.number="filters.size">
+              <option :value="5">5</option>
+              <option :value="10">10</option>
+              <option :value="20">20</option>
+            </select>
           </label>
-        </fieldset>
-        <div class="actions">
-          <button class="primary" type="submit" :disabled="loading">{{ loading ? 'Guardando…' : 'Registrar tarifa' }}</button>
+          <button class="primary" type="submit" :disabled="loading">{{ loading ? 'Buscando…' : 'Buscar' }}</button>
+        </form>
+
+        <div v-if="error" class="alert error"><b>{{ error.status }}</b> {{ error.message }}</div>
+
+        <div v-if="result">
+          <div class="meta">
+            <span>{{ result.page.totalElements }} tarifas · página {{ result.page.number + 1 }} de {{
+              Math.max(result.page.totalPages,1) }}</span>
+            <span class="badge" :title="'Tiempo de respuesta'">{{ lastMs }} ms</span>
+          </div>
+
+          <p v-if="rates.length === 0" class="empty">No hay tarifas para esos filtros.</p>
+
+          <div class="table-wrap" v-else>
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Hotel</th>
+                  <th>Ciudad</th>
+                  <th>Temporada</th>
+                  <th>Vigencia</th>
+                  <th class="num">Precio/noche</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(r, i) in rates" :key="r.rateId" :class="{best: i===0 && result.page.number===0}">
+                  <td>{{ result.page.number * result.page.size + i + 1 }}</td>
+                  <td>
+                    <b>{{ r.hotelName }}</b>
+                    <span class="stars" v-if="r.stars">{{ '★'.repeat(r.stars) }}</span>
+                  </td>
+                  <td>{{ r.city }}</td>
+                  <td><span class="pill">{{ r.seasonName }}</span></td>
+                  <td class="muted">{{ r.startDate }} → {{ r.endDate }}</td>
+                  <td class="num price">{{ money(r.pricePerNight, r.currency) }}</td>
+                  <td><button class="link" @click="openDetail(r._links.self.href)">Detalle</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Paginación guiada por los _links HATEOAS -->
+          <div class="pager">
+            <button v-for="rel in ['first','prev','next','last']" :key="rel" :disabled="!result._links[rel] || loading"
+              @click="follow(result._links[rel].href)">{{ labels[rel] }}</button>
+          </div>
+
+          <details class="links">
+            <summary>Enlaces HATEOAS de la página</summary>
+            <ul>
+              <li v-for="(l, rel) in result._links" :key="rel"><code>{{ rel }}</code> {{ l.href }}</li>
+            </ul>
+          </details>
         </div>
-      </form>
-      <div v-if="error" class="alert error"><b>{{ error.status }}</b> {{ error.message }}</div>
-      <div v-if="created" class="alert ok">
-        <b>201 Created</b> · tarifa #{{ created.rateId }} para <b>{{ created.hotelName }}</b>
-        <button class="link" @click="openDetail(created._links.self.href)">Ver detalle</button>
-        <button class="link" @click="followCheapest(created._links.cheapest.href)">Ver tarifas de {{ created.city }}</button>
-      </div>
-    </section>
+      </section>
 
-    <!-- ============ DETALLE ============ -->
-    <div v-if="detail" class="modal" @click.self="detail=null">
-      <div class="card dialog">
-        <button class="close" @click="detail=null">×</button>
-        <h2>{{ detail.hotelName }} <span class="stars" v-if="detail.stars">{{ '★'.repeat(detail.stars) }}</span></h2>
-        <p class="muted">{{ detail.address || 'Sin dirección' }} · {{ detail.city }}</p>
-        <dl>
-          <dt>Tarifa</dt><dd>#{{ detail.rateId }}</dd>
-          <dt>Temporada</dt><dd>{{ detail.seasonName }}</dd>
-          <dt>Vigencia</dt><dd>{{ detail.startDate }} → {{ detail.endDate }}</dd>
-          <dt>Precio/noche</dt><dd class="price">{{ money(detail.pricePerNight, detail.currency) }}</dd>
-        </dl>
-        <h3>_links</h3>
-        <ul class="links"><li v-for="(l, rel) in detail._links" :key="rel"><code>{{ rel }}</code> {{ l.href }}</li></ul>
-      </div>
-    </div>
-  </main>
+      <!-- ============ CREAR ============ -->
+      <section v-if="tab==='create'" class="card">
+        <form class="grid" @submit.prevent="create">
+          <fieldset>
+            <legend>Hotel</legend>
+            <label>Nombre * <input v-model="form.hotelName" required maxlength="150"></label>
+            <label>Ciudad * <input v-model="form.city" required maxlength="100"></label>
+            <label>Dirección <input v-model="form.address" maxlength="255"></label>
+            <label>Estrellas
+              <select v-model.number="form.stars">
+                <option v-for="n in 5" :value="n">{{ n }}</option>
+              </select>
+            </label>
+          </fieldset>
+          <fieldset>
+            <legend>Tarifa</legend>
+            <label>Temporada *
+              <select v-model="form.seasonName">
+                <option>Alta</option>
+                <option>Media</option>
+                <option>Baja</option>
+                <option>Promoción</option>
+              </select>
+            </label>
+            <label>Desde * <input type="date" v-model="form.startDate" required></label>
+            <label>Hasta * <input type="date" v-model="form.endDate" required></label>
+            <label>Precio por noche * <input type="number" step="0.01" min="0.01" v-model.number="form.pricePerNight"
+                required></label>
+            <label>Moneda *
+              <select v-model="form.currency">
+                <option>USD</option>
+                <option>COP</option>
+                <option>EUR</option>
+              </select>
+            </label>
+          </fieldset>
+          <div class="actions">
+            <button class="primary" type="submit" :disabled="loading">{{ loading ? 'Guardando…' : 'Registrar tarifa'
+              }}</button>
+          </div>
+        </form>
+        <div v-if="error" class="alert error"><b>{{ error.status }}</b> {{ error.message }}</div>
+        <div v-if="created" class="alert ok">
+          <b>201 Created</b> · tarifa #{{ created.rateId }} para <b>{{ created.hotelName }}</b>
+          <button class="link" @click="openDetail(created._links.self.href)">Ver detalle</button>
+          <button class="link" @click="followCheapest(created._links.cheapest.href)">Ver tarifas de {{ created.city
+            }}</button>
+        </div>
+      </section>
 
-  <footer>Todas las peticiones envían la cabecera <code>X-API-Version: {{ apiVersion }}</code></footer>
-</div>
-<script src="app.js"></script>
+      <!-- ============ DETALLE ============ -->
+      <div v-if="detail" class="modal" @click.self="detail=null">
+        <div class="card dialog">
+          <button class="close" @click="detail=null">×</button>
+          <h2>{{ detail.hotelName }} <span class="stars" v-if="detail.stars">{{ '★'.repeat(detail.stars) }}</span></h2>
+          <p class="muted">{{ detail.address || 'Sin dirección' }} · {{ detail.city }}</p>
+          <dl>
+            <dt>Tarifa</dt>
+            <dd>#{{ detail.rateId }}</dd>
+            <dt>Temporada</dt>
+            <dd>{{ detail.seasonName }}</dd>
+            <dt>Vigencia</dt>
+            <dd>{{ detail.startDate }} → {{ detail.endDate }}</dd>
+            <dt>Precio/noche</dt>
+            <dd class="price">{{ money(detail.pricePerNight, detail.currency) }}</dd>
+          </dl>
+          <h3>_links</h3>
+          <ul class="links">
+            <li v-for="(l, rel) in detail._links" :key="rel"><code>{{ rel }}</code> {{ l.href }}</li>
+          </ul>
+        </div>
+      </div>
+    </main>
+
+    <footer>Todas las peticiones envían la cabecera <code>X-API-Version: {{ apiVersion }}</code></footer>
+  </div>
+  <script src="app.js"></script>
 </body>
+
 </html>
