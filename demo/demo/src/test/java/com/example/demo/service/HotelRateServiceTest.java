@@ -131,4 +131,12 @@ class HotelRateServiceTest {
         assertThat(result.totalElements()).isEqualTo(1);
         verify(hotelRateRepository).findAll(any(Specification.class), eq(expectedPageable));
     }
+
+    @Test
+    void getCheapestRates_rejectsUnknownSortProperty() {
+        assertThatThrownBy(() -> service.getCheapestRates(
+                null, null, "USD", PageRequest.of(0, 10, Sort.by("foo"))))
+            .isInstanceOf(BadRequestException.class)
+            .hasMessageContaining("sort property not allowed: foo");
+    }
 }

@@ -122,4 +122,26 @@ class HotelRateControllerTest {
             .andExpect(jsonPath("$.page.totalElements").value(3))
             .andExpect(jsonPath("$.page.totalPages").value(3));
     }
+
+    @Test
+    void createRate_returns400WhenHotelNameTooLong() throws Exception {
+        String body = """
+            {
+              "hotelName": "%s",
+              "city": "Bogota",
+              "seasonName": "HIGH",
+              "startDate": "2026-12-01",
+              "endDate": "2026-12-31",
+              "pricePerNight": 150.00,
+              "currency": "USD"
+            }
+            """.formatted("a".repeat(151));
+
+        mockMvc.perform(post("/api/rates")
+                .header("X-API-Version", "1")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").value("hotelName: hotelName must be at most 150 characters"));
+    }
 }
