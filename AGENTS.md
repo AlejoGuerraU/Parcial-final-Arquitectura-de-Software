@@ -17,13 +17,13 @@
 
 ## PERSONA 2 - INFRASTRUCTURE
 
-- [ ] Dockerfile.
-- [ ] PostgreSQL.
-- [ ] Redis.
-- [ ] Docker Compose.
-- [ ] Prometheus.
-- [ ] Grafana.
-- [ ] Integración.
+- [x] Dockerfile.
+- [x] PostgreSQL.
+- [x] Redis.
+- [x] Docker Compose.
+- [x] Prometheus.
+- [x] Grafana.
+- [x] Integración.
 
 ## PERSONA 3 - QA
 
