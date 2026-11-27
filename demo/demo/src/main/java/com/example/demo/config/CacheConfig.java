@@ -12,6 +12,7 @@ import org.springframework.data.redis.serializer.RedisSerializationContext;
 import org.springframework.data.redis.serializer.RedisSerializer;
 
 import java.time.Duration;
+import java.util.Set;
 
 @Configuration
 @EnableCaching
@@ -31,10 +32,17 @@ public class CacheConfig {
 
     @Bean
     public RedisCacheManager cacheManager(RedisConnectionFactory connectionFactory) {
-        return RedisCacheManager.builder(
-                RedisCacheWriter.nonLockingRedisCacheWriter(connectionFactory, BatchStrategies.keys())
-            )
+        // immediateWrites: el clear() de @CacheEvict termina antes de responder el POST
+        // (por defecto Spring Data Redis 4 lo hace asincrono y un GET inmediato podia leer datos viejos).
+        RedisCacheWriter cacheWriter = RedisCacheWriter.create(connectionFactory, writer -> writer
+            .batchStrategy(BatchStrategies.keys())
+            .immediateWrites()
+        );
+
+        return RedisCacheManager.builder(cacheWriter)
             .cacheDefaults(redisCacheConfiguration())
+            .initialCacheNames(Set.of(CHEAPEST_HOTELS_CACHE))
+            .enableStatistics()
             .build();
     }
 }
