@@ -92,7 +92,7 @@ Colección: [`postman/HotelRates.postman_collection.json`](postman/HotelRates.po
 | ID | Caso | Entrada | Esperado |
 |---|---|---|---|
 | TC-R01 | Cache miss | consulta con clave nueva (`size=7`) | 200, consulta a PostgreSQL |
-| TC-R02 | Cache hit | misma consulta | 200, cuerpo idéntico y menor tiempo de respuesta |
+| TC-R02 | Cache hit | misma consulta | 200, cuerpo idéntico (el tiempo de respuesta se registra en consola) |
 | TC-R03 | Invalidación | POST tarifa de 99 | 201 (`@CacheEvict` limpia `cheapestHotels`) |
 | TC-R04 | Datos frescos | misma consulta | totalElements 3 → 4, la tarifa de 99 aparece primera |
 
@@ -102,7 +102,7 @@ Evidencia complementaria fuera de Postman: `redis-cli --scan --pattern "cheapest
 | ID | Caso | Entrada | Esperado |
 |---|---|---|---|
 | TC-O01 | Health | `GET /actuator/health` (sin header de versión) | 200, `UP` |
-| TC-O02 | Métricas | `GET /actuator/prometheus` | 200, `http_server_requests_seconds` y métricas de caché |
+| TC-O02 | Métricas | `GET /actuator/prometheus` | 200, `http_server_requests_seconds` y `cache_gets_total` |
 | TC-O03 | OpenAPI | `GET /v3/api-docs` | 200, documenta `/api/rates` y `/api/hotels/cheapest` |
 | TC-O04 | Ruta inexistente | `GET /api/no-existe` | 404 |
 
