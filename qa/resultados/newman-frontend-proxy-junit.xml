@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Hotel Price Comparator - QA" tests="42" time="3.805">
+  <testsuite name="01 - Versionamiento (X-API-Version) / TC-V01 GET sin header X-API-Version -> 400" id="48dd9ab0-e59f-412d-b364-c66ddf440b3e" timestamp="2026-11-27T17:34:41.300Z" tests="2" failures="0" errors="0" time="0.021">
+    <testcase name="Status 400" time="0.021" classname="01VersionamientoXApiVersionTcV01GetSinHeaderXApiVersion400"/>
+    <testcase name="Cuerpo de error JSON con status y message" time="0.021" classname="01VersionamientoXApiVersionTcV01GetSinHeaderXApiVersion400"/>
+  </testsuite>
+  <testsuite name="01 - Versionamiento (X-API-Version) / TC-V02 GET con version no soportada (2) -> 400" id="bcb04112-4579-4bc3-a7ab-af560fa364a7" timestamp="2026-11-27T17:34:41.300Z" tests="2" failures="0" errors="0" time="0.003">
+    <testcase name="Status 400" time="0.003" classname="01VersionamientoXApiVersionTcV02GetConVersionNoSoportada2400"/>
+    <testcase name="Cuerpo de error JSON con status y message" time="0.003" classname="01VersionamientoXApiVersionTcV02GetConVersionNoSoportada2400"/>
+  </testsuite>
+  <testsuite name="01 - Versionamiento (X-API-Version) / TC-V03 POST sin header X-API-Version -> 400" id="4ec49f0a-2b84-4e38-b02a-ea0de8a2ba5e" timestamp="2026-11-27T17:34:41.300Z" tests="2" failures="0" errors="0" time="0.002">
+    <testcase name="Status 400" time="0.002" classname="01VersionamientoXApiVersionTcV03PostSinHeaderXApiVersion400"/>
+    <testcase name="Cuerpo de error JSON con status y message" time="0.002" classname="01VersionamientoXApiVersionTcV03PostSinHeaderXApiVersion400"/>
+  </testsuite>
+  <testsuite name="01 - Versionamiento (X-API-Version) / TC-V04 GET con X-API-Version: 1 -> 200" id="547c7193-e6b3-4c1a-b88f-053d69a8a378" timestamp="2026-11-27T17:34:41.300Z" tests="1" failures="0" errors="0" time="0.286">
+    <testcase name="Status 200" time="0.286" classname="01VersionamientoXApiVersionTcV04GetConXApiVersion1200"/>
+  </testsuite>
+  <testsuite name="02 - POST registrar tarifas / TC-P01 Crear tarifa + hotel nuevo (temporada Alta) -> 201" id="2efdb4d6-8b2c-453e-9574-87bff2fe6889" timestamp="2026-11-27T17:34:41.300Z" tests="5" failures="0" errors="0" time="0.283">
+    <testcase name="Status 201 Created" time="0.283" classname="02PostRegistrarTarifasTcP01CrearTarifaHotelNuevoTemporadaAlta201"/>
+    <testcase name="Header Location apunta al recurso creado" time="0.283" classname="02PostRegistrarTarifasTcP01CrearTarifaHotelNuevoTemporadaAlta201"/>
+    <testcase name="Respuesta JSON (application/hal+json)" time="0.283" classname="02PostRegistrarTarifasTcP01CrearTarifaHotelNuevoTemporadaAlta201"/>
+    <testcase name="Campos persistidos correctamente" time="0.283" classname="02PostRegistrarTarifasTcP01CrearTarifaHotelNuevoTemporadaAlta201"/>
+    <testcase name="HATEOAS: _links.self y _links.cheapest" time="0.283" classname="02PostRegistrarTarifasTcP01CrearTarifaHotelNuevoTemporadaAlta201"/>
+  </testsuite>
+  <testsuite name="02 - POST registrar tarifas / TC-P02 Crear tarifa con hotelId existente (temporada Media) -> 201" id="55e0421d-7ab7-4c2c-b9a9-9ab6995c65d4" timestamp="2026-11-27T17:34:41.300Z" tests="3" failures="0" errors="0" time="0.212">
+    <testcase name="Status 201" time="0.212" classname="02PostRegistrarTarifasTcP02CrearTarifaConHotelIdExistenteTemporadaMedia201"/>
+    <testcase name="Reutiliza el mismo hotel" time="0.212" classname="02PostRegistrarTarifasTcP02CrearTarifaConHotelIdExistenteTemporadaMedia201"/>
+    <testcase name="Moneda normalizada a mayúsculas" time="0.212" classname="02PostRegistrarTarifasTcP02CrearTarifaConHotelIdExistenteTemporadaMedia201"/>
+  </testsuite>
+  <testsuite name="02 - POST registrar tarifas / TC-P03 Mismo nombre+ciudad no duplica hotel (temporada Baja) -> 201" id="faced4db-68b4-4516-af9c-b688f7cd1c25" timestamp="2026-11-27T17:34:41.300Z" tests="2" failures="0" errors="0" time="0.213">
+    <testcase name="Status 201" time="0.213" classname="02PostRegistrarTarifasTcP03MismoNombreCiudadNoDuplicaHotelTemporadaBaja201"/>
+    <testcase name="Mismo hotelId (sin duplicar hotel)" time="0.213" classname="02PostRegistrarTarifasTcP03MismoNombreCiudadNoDuplicaHotelTemporadaBaja201"/>
+  </testsuite>
+  <testsuite name="02 - POST registrar tarifas / TC-P04 Campos obligatorios ausentes -> 400" id="d9abf3a2-964e-423f-be9c-7fd37af86eb8" timestamp="2026-11-27T17:34:41.300Z" tests="2" failures="0" errors="0" time="0.005">
+    <testcase name="Status 400" time="0.005" classname="02PostRegistrarTarifasTcP04CamposObligatoriosAusentes400"/>
+    <testcase name="Cuerpo de error JSON con status y message" time="0.005" classname="02PostRegistrarTarifasTcP04CamposObligatoriosAusentes400"/>
+  </testsuite>
+  <testsuite name="02 - POST registrar tarifas / TC-P05 endDate anterior a startDate -> 400" id="d390b52c-14d7-43f5-921f-04e5012850fb" timestamp="2026-11-27T17:34:41.300Z" tests="2" failures="0" errors="0" time="0.004">
+    <testcase name="Status 400" time="0.004" classname="02PostRegistrarTarifasTcP05EndDateAnteriorAStartDate400"/>
+    <testcase name="Cuerpo de error JSON con status y message" time="0.004" classname="02PostRegistrarTarifasTcP05EndDateAnteriorAStartDate400"/>
+  </testsuite>
+  <testsuite name="02 - POST registrar tarifas / TC-P06 pricePerNight = 0 -> 400" id="b2d7a4a7-b228-4f5c-8267-566a61612109" timestamp="2026-11-27T17:34:41.300Z" tests="2" failures="0" errors="0" time="0.003">
+    <testcase name="Status 400" time="0.003" classname="02PostRegistrarTarifasTcP06PricePerNight0400"/>
+    <testcase name="Cuerpo de error JSON con status y message" time="0.003" classname="02PostRegistrarTarifasTcP06PricePerNight0400"/>
+  </testsuite>
+  <testsuite name="02 - POST registrar tarifas / TC-P07 currency inválida (US) -> 400" id="200fa2d0-227c-4cac-9dec-ac3580fc0091" timestamp="2026-11-27T17:34:41.300Z" tests="2" failures="0" errors="0" time="0.003">
+    <testcase name="Status 400" time="0.003" classname="02PostRegistrarTarifasTcP07CurrencyInvalidaUs400"/>
+    <testcase name="Cuerpo de error JSON con status y message" time="0.003" classname="02PostRegistrarTarifasTcP07CurrencyInvalidaUs400"/>
+  </testsuite>
+  <testsuite name="02 - POST registrar tarifas / TC-P08 stars fuera de rango (6) -> 400" id="c72705d3-706d-4d1c-9816-11e0af7a8994" timestamp="2026-11-27T17:34:41.300Z" tests="2" failures="0" errors="0" time="0.002">
+    <testcase name="Status 400" time="0.002" classname="02PostRegistrarTarifasTcP08StarsFueraDeRango6400"/>
+    <testcase name="Cuerpo de error JSON con status y message" time="0.002" classname="02PostRegistrarTarifasTcP08StarsFueraDeRango6400"/>
+  </testsuite>
+  <testsuite name="02 - POST registrar tarifas / TC-P09 Sin hotelId ni hotelName/city -> 400" id="6fb169a4-cde7-4881-9186-69cda6845ef2" timestamp="2026-11-27T17:34:41.300Z" tests="2" failures="0" errors="0" time="0.003">
+    <testcase name="Status 400" time="0.003" classname="02PostRegistrarTarifasTcP09SinHotelIdNiHotelNameCity400"/>
+    <testcase name="Cuerpo de error JSON con status y message" time="0.003" classname="02PostRegistrarTarifasTcP09SinHotelIdNiHotelNameCity400"/>
+  </testsuite>
+  <testsuite name="02 - POST registrar tarifas / TC-P10 hotelId inexistente -> 404" id="7d0f16a3-4830-43dc-b405-20c08b52578c" timestamp="2026-11-27T17:34:41.300Z" tests="2" failures="0" errors="0" time="0.140">
+    <testcase name="Status 404" time="0.140" classname="02PostRegistrarTarifasTcP10HotelIdInexistente404"/>
+    <testcase name="Cuerpo de error JSON con status y message" time="0.140" classname="02PostRegistrarTarifasTcP10HotelIdInexistente404"/>
+  </testsuite>
+  <testsuite name="02 - POST registrar tarifas / TC-P11 JSON mal formado -> 400" id="bbe8ca0a-e74b-4662-8933-85af6f364480" timestamp="2026-11-27T17:34:41.300Z" tests="2" failures="0" errors="0" time="0.004">
+    <testcase name="Status 400" time="0.004" classname="02PostRegistrarTarifasTcP11JsonMalFormado400"/>
+    <testcase name="Cuerpo de error JSON con status y message" time="0.004" classname="02PostRegistrarTarifasTcP11JsonMalFormado400"/>
+  </testsuite>
+  <testsuite name="02 - POST registrar tarifas / TC-P12 Fecha con formato inválido -> 400" id="095b6913-cef4-4c50-ad49-5f88183d1b49" timestamp="2026-11-27T17:34:41.300Z" tests="2" failures="0" errors="0" time="0.004">
+    <testcase name="Status 400" time="0.004" classname="02PostRegistrarTarifasTcP12FechaConFormatoInvalido400"/>
+    <testcase name="Cuerpo de error JSON con status y message" time="0.004" classname="02PostRegistrarTarifasTcP12FechaConFormatoInvalido400"/>
+  </testsuite>
+  <testsuite name="03 - GET tarifa por id / TC-G01 GET /api/rates/{id} existente -> 200" id="0297113b-bb7c-40d3-b741-5299bead2511" timestamp="2026-11-27T17:34:41.300Z" tests="3" failures="0" errors="0" time="0.143">
+    <testcase name="Status 200" time="0.143" classname="03GetTarifaPorIdTcG01GetApiRatesIdExistente200"/>
+    <testcase name="Devuelve la tarifa solicitada" time="0.143" classname="03GetTarifaPorIdTcG01GetApiRatesIdExistente200"/>
+    <testcase name="HATEOAS self coincide con la URL pedida" time="0.143" classname="03GetTarifaPorIdTcG01GetApiRatesIdExistente200"/>
+  </testsuite>
+  <testsuite name="03 - GET tarifa por id / TC-G02 GET /api/rates/{id} inexistente -> 404" id="6adfced0-d5f0-45ab-9e0d-2096ddba06d0" timestamp="2026-11-27T17:34:41.300Z" tests="2" failures="0" errors="0" time="0.141">
+    <testcase name="Status 404" time="0.141" classname="03GetTarifaPorIdTcG02GetApiRatesIdInexistente404"/>
+    <testcase name="Cuerpo de error JSON con status y message" time="0.141" classname="03GetTarifaPorIdTcG02GetApiRatesIdInexistente404"/>
+  </testsuite>
+  <testsuite name="03 - GET tarifa por id / TC-G03 GET /api/rates/abc (id no numérico) -> 400" id="42139ee0-ee60-403d-aabc-86218d6c7902" timestamp="2026-11-27T17:34:41.300Z" tests="2" failures="0" errors="0" time="0.003">
+    <testcase name="Status 400" time="0.003" classname="03GetTarifaPorIdTcG03GetApiRatesAbcIdNoNumerico400"/>
+    <testcase name="Cuerpo de error JSON con status y message" time="0.003" classname="03GetTarifaPorIdTcG03GetApiRatesAbcIdNoNumerico400"/>
+  </testsuite>
+  <testsuite name="04 - GET tarifas más económicas / TC-C01 Ordenadas por precio ascendente (ciudad QA) -> 200" id="f73fe959-6e4f-4c54-b90a-a0ffa746edee" timestamp="2026-11-27T17:34:41.300Z" tests="6" failures="0" errors="0" time="0.146">
+    <testcase name="Status 200" time="0.146" classname="04GetTarifasMasEconomicasTcC01OrdenadasPorPrecioAscendenteCiudadQa200"/>
+    <testcase name="Content-Type hal+json" time="0.146" classname="04GetTarifasMasEconomicasTcC01OrdenadasPorPrecioAscendenteCiudadQa200"/>
+    <testcase name="3 tarifas de la ciudad QA" time="0.146" classname="04GetTarifasMasEconomicasTcC01OrdenadasPorPrecioAscendenteCiudadQa200"/>
+    <testcase name="Orden ascendente por pricePerNight" time="0.146" classname="04GetTarifasMasEconomicasTcC01OrdenadasPorPrecioAscendenteCiudadQa200"/>
+    <testcase name="Todas son de la ciudad y moneda filtradas" time="0.146" classname="04GetTarifasMasEconomicasTcC01OrdenadasPorPrecioAscendenteCiudadQa200"/>
+    <testcase name="Cada item tiene _links.self" time="0.146" classname="04GetTarifasMasEconomicasTcC01OrdenadasPorPrecioAscendenteCiudadQa200"/>
+  </testsuite>
+  <testsuite name="04 - GET tarifas más económicas / TC-C02 Filtro ciudad insensible a mayúsculas -> 200" id="07a2dda4-9f93-467c-8666-8bbff8a36431" timestamp="2026-11-27T17:34:41.300Z" tests="2" failures="0" errors="0" time="0.005">
+    <testcase name="Status 200" time="0.005" classname="04GetTarifasMasEconomicasTcC02FiltroCiudadInsensibleAMayusculas200"/>
+    <testcase name="Encuentra las 3 tarifas" time="0.005" classname="04GetTarifasMasEconomicasTcC02FiltroCiudadInsensibleAMayusculas200"/>
+  </testsuite>
+  <testsuite name="04 - GET tarifas más económicas / TC-C03 Filtro por fecha (2027-04-10 solo temporada Media) -> 200" id="ca6b029f-4718-4416-8a4c-a2523067fce2" timestamp="2026-11-27T17:34:41.300Z" tests="3" failures="0" errors="0" time="0.146">
+    <testcase name="Status 200" time="0.146" classname="04GetTarifasMasEconomicasTcC03FiltroPorFecha20270410SoloTemporadaMedia200"/>
+    <testcase name="Solo 1 tarifa vigente en esa fecha" time="0.146" classname="04GetTarifasMasEconomicasTcC03FiltroPorFecha20270410SoloTemporadaMedia200"/>
+    <testcase name="Es la temporada Media" time="0.146" classname="04GetTarifasMasEconomicasTcC03FiltroPorFecha20270410SoloTemporadaMedia200"/>
+  </testsuite>
+  <testsuite name="04 - GET tarifas más económicas / TC-C04 Filtro por moneda sin resultados (EUR) -> 200 vacío" id="050f0700-056a-4333-bce7-01e4359619e1" timestamp="2026-11-27T17:34:41.300Z" tests="2" failures="0" errors="0" time="0.143">
+    <testcase name="Status 200" time="0.143" classname="04GetTarifasMasEconomicasTcC04FiltroPorMonedaSinResultadosEur200Vacio"/>
+    <testcase name="Sin resultados" time="0.143" classname="04GetTarifasMasEconomicasTcC04FiltroPorMonedaSinResultadosEur200Vacio"/>
+  </testsuite>
+  <testsuite name="04 - GET tarifas más económicas / TC-C05 currency inválida (XX1) -> 400" id="6797c710-c906-49f0-af25-1f1470ace87b" timestamp="2026-11-27T17:34:41.300Z" tests="2" failures="0" errors="0" time="0.004">
+    <testcase name="Status 400" time="0.004" classname="04GetTarifasMasEconomicasTcC05CurrencyInvalidaXx1400"/>
+    <testcase name="Cuerpo de error JSON con status y message" time="0.004" classname="04GetTarifasMasEconomicasTcC05CurrencyInvalidaXx1400"/>
+  </testsuite>
+  <testsuite name="04 - GET tarifas más económicas / TC-C06 sort con propiedad no permitida -> 400" id="92f2bdc9-1a2b-42a2-a378-aeeba44a5565" timestamp="2026-11-27T17:34:41.300Z" tests="2" failures="0" errors="0" time="0.072">
+    <testcase name="Status 400" time="0.072" classname="04GetTarifasMasEconomicasTcC06SortConPropiedadNoPermitida400"/>
+    <testcase name="Cuerpo de error JSON con status y message" time="0.072" classname="04GetTarifasMasEconomicasTcC06SortConPropiedadNoPermitida400"/>
+  </testsuite>
+  <testsuite name="04 - GET tarifas más económicas / TC-C07 Fecha con formato inválido -> 400" id="58ab5187-02dc-4386-9e2a-b2092d6ce639" timestamp="2026-11-27T17:34:41.300Z" tests="2" failures="0" errors="0" time="0.003">
+    <testcase name="Status 400" time="0.003" classname="04GetTarifasMasEconomicasTcC07FechaConFormatoInvalido400"/>
+    <testcase name="Cuerpo de error JSON con status y message" time="0.003" classname="04GetTarifasMasEconomicasTcC07FechaConFormatoInvalido400"/>
+  </testsuite>
+  <testsuite name="05 - Paginación / TC-PG01 Página 0, size=1 -> metadatos y links first/next/last" id="ad719676-d06e-4f61-b7dd-9cac56655d7f" timestamp="2026-11-27T17:34:41.300Z" tests="4" failures="0" errors="0" time="0.212">
+    <testcase name="Status 200" time="0.212" classname="05PaginacionTcPg01Pagina0Size1MetadatosYLinksFirstNextLast"/>
+    <testcase name="page: number=0, size=1, totalElements=3, totalPages=3" time="0.212" classname="05PaginacionTcPg01Pagina0Size1MetadatosYLinksFirstNextLast"/>
+    <testcase name="1 elemento y es el más barato (120)" time="0.212" classname="05PaginacionTcPg01Pagina0Size1MetadatosYLinksFirstNextLast"/>
+    <testcase name="Links self, first, next, last presentes; prev ausente" time="0.212" classname="05PaginacionTcPg01Pagina0Size1MetadatosYLinksFirstNextLast"/>
+  </testsuite>
+  <testsuite name="05 - Paginación / TC-PG02 Seguir link next (HATEOAS) -> página 1 con prev y next" id="e13386a6-a813-40db-8c03-f185a3851d40" timestamp="2026-11-27T17:34:41.300Z" tests="4" failures="0" errors="0" time="0.214">
+    <testcase name="Status 200" time="0.214" classname="05PaginacionTcPg02SeguirLinkNextHateoasPagina1ConPrevYNext"/>
+    <testcase name="page.number = 1" time="0.214" classname="05PaginacionTcPg02SeguirLinkNextHateoasPagina1ConPrevYNext"/>
+    <testcase name="Segundo más barato (180)" time="0.214" classname="05PaginacionTcPg02SeguirLinkNextHateoasPagina1ConPrevYNext"/>
+    <testcase name="Links prev y next presentes" time="0.214" classname="05PaginacionTcPg02SeguirLinkNextHateoasPagina1ConPrevYNext"/>
+  </testsuite>
+  <testsuite name="05 - Paginación / TC-PG03 Última página -> sin link next" id="23816888-dd2f-465b-a264-5f19b86021f0" timestamp="2026-11-27T17:34:41.300Z" tests="3" failures="0" errors="0" time="0.217">
+    <testcase name="Status 200" time="0.217" classname="05PaginacionTcPg03UltimaPaginaSinLinkNext"/>
+    <testcase name="Más caro al final (250)" time="0.217" classname="05PaginacionTcPg03UltimaPaginaSinLinkNext"/>
+    <testcase name="Sin next, con prev" time="0.217" classname="05PaginacionTcPg03UltimaPaginaSinLinkNext"/>
+  </testsuite>
+  <testsuite name="05 - Paginación / TC-PG04 Página fuera de rango -> 200 vacío" id="0a66ef49-20db-4cf8-9f37-814f6c837fac" timestamp="2026-11-27T17:34:41.300Z" tests="2" failures="0" errors="0" time="0.214">
+    <testcase name="Status 200" time="0.214" classname="05PaginacionTcPg04PaginaFueraDeRango200Vacio"/>
+    <testcase name="Sin elementos" time="0.214" classname="05PaginacionTcPg04PaginaFueraDeRango200Vacio"/>
+  </testsuite>
+  <testsuite name="05 - Paginación / TC-PG05 Tamaño por defecto = 10" id="34d27a8d-354d-4f2b-9230-ea3633cbae85" timestamp="2026-11-27T17:34:41.300Z" tests="1" failures="0" errors="0" time="0.006">
+    <testcase name="page.size = 10" time="0.006" classname="05PaginacionTcPg05TamanoPorDefecto10"/>
+  </testsuite>
+  <testsuite name="05 - Paginación / TC-PG06 sort=pricePerNight,desc permitido" id="8a07db73-90ad-4837-aaf6-cfa6f075e84d" timestamp="2026-11-27T17:34:41.300Z" tests="2" failures="0" errors="0" time="0.147">
+    <testcase name="Status 200" time="0.147" classname="05PaginacionTcPg06SortPricePerNightDescPermitido"/>
+    <testcase name="Orden descendente" time="0.147" classname="05PaginacionTcPg06SortPricePerNightDescPermitido"/>
+  </testsuite>
+  <testsuite name="06 - HATEOAS / TC-H01 Seguir _links.self de la tarifa creada -> 200" id="465bfeb9-f150-4086-871a-e67edff7c64c" timestamp="2026-11-27T17:34:41.300Z" tests="2" failures="0" errors="0" time="0.142">
+    <testcase name="Status 200" time="0.142" classname="06HateoasTcH01SeguirLinksSelfDeLaTarifaCreada200"/>
+    <testcase name="Misma tarifa" time="0.142" classname="06HateoasTcH01SeguirLinksSelfDeLaTarifaCreada200"/>
+  </testsuite>
+  <testsuite name="06 - HATEOAS / TC-H02 Seguir _links.cheapest de la tarifa -> 200 con la tarifa incluida" id="57738bd5-c4c6-4d31-983d-bc3b2bfb1ba1" timestamp="2026-11-27T17:34:41.300Z" tests="2" failures="0" errors="0" time="0.006">
+    <testcase name="Status 200" time="0.006" classname="06HateoasTcH02SeguirLinksCheapestDeLaTarifa200ConLaTarifaIncluida"/>
+    <testcase name="Incluye la tarifa creada" time="0.006" classname="06HateoasTcH02SeguirLinksCheapestDeLaTarifa200ConLaTarifaIncluida"/>
+  </testsuite>
+  <testsuite name="07 - Caché Redis / TC-R01 Primera consulta (llena la caché)" id="0f5abcda-71c6-4f2b-8525-479afa5b0007" timestamp="2026-11-27T17:34:41.300Z" tests="1" failures="0" errors="0" time="0.212">
+    <testcase name="Status 200" time="0.212" classname="07CacheRedisTcR01PrimeraConsultaLlenaLaCache"/>
+  </testsuite>
+  <testsuite name="07 - Caché Redis / TC-R02 Segunda consulta idéntica (servida desde caché)" id="ecac7ef1-f4d7-47c9-9129-b6de9090e0a3" timestamp="2026-11-27T17:34:41.300Z" tests="3" failures="0" errors="0" time="0.005">
+    <testcase name="Status 200" time="0.005" classname="07CacheRedisTcR02SegundaConsultaIdenticaServidaDesdeCache"/>
+    <testcase name="Más rápida que la primera (cache hit en Redis)" time="0.005" classname="07CacheRedisTcR02SegundaConsultaIdenticaServidaDesdeCache"/>
+    <testcase name="Respuesta idéntica a la primera" time="0.005" classname="07CacheRedisTcR02SegundaConsultaIdenticaServidaDesdeCache"/>
+  </testsuite>
+  <testsuite name="07 - Caché Redis / TC-R03 POST nueva tarifa más barata (invalida la caché)" id="cbdb6074-57ff-4517-8f11-58260bb099a9" timestamp="2026-11-27T17:34:41.300Z" tests="1" failures="0" errors="0" time="0.209">
+    <testcase name="Status 201" time="0.209" classname="07CacheRedisTcR03PostNuevaTarifaMasBarataInvalidaLaCache"/>
+  </testsuite>
+  <testsuite name="07 - Caché Redis / TC-R04 Misma consulta tras POST -> datos frescos (caché invalidada)" id="6545af3d-a769-4beb-89c9-b2bc2ba89136" timestamp="2026-11-27T17:34:41.300Z" tests="3" failures="0" errors="0" time="0.145">
+    <testcase name="Status 200" time="0.145" classname="07CacheRedisTcR04MismaConsultaTrasPostDatosFrescosCacheInvalidada"/>
+    <testcase name="totalElements pasó de 3 a 4" time="0.145" classname="07CacheRedisTcR04MismaConsultaTrasPostDatosFrescosCacheInvalidada"/>
+    <testcase name="La nueva tarifa (99) es ahora la más barata" time="0.145" classname="07CacheRedisTcR04MismaConsultaTrasPostDatosFrescosCacheInvalidada"/>
+  </testsuite>
+  <testsuite name="08 - Observabilidad y documentación / TC-O01 /actuator/health (sin header de versión) -> UP" id="958ba57d-f906-492b-9ec8-1e77c406f77f" timestamp="2026-11-27T17:34:41.300Z" tests="2" failures="0" errors="0" time="0.072">
+    <testcase name="Status 200" time="0.072" classname="08ObservabilidadYDocumentacionTcO01ActuatorHealthSinHeaderDeVersionUp"/>
+    <testcase name="status UP" time="0.072" classname="08ObservabilidadYDocumentacionTcO01ActuatorHealthSinHeaderDeVersionUp"/>
+  </testsuite>
+  <testsuite name="08 - Observabilidad y documentación / TC-O02 /actuator/prometheus expone métricas HTTP" id="80e66c5d-2fbc-43c3-a0de-951ef225868f" timestamp="2026-11-27T17:34:41.300Z" tests="3" failures="0" errors="0" time="0.004">
+    <testcase name="Status 200" time="0.004" classname="08ObservabilidadYDocumentacionTcO02ActuatorPrometheusExponeMetricasHttp"/>
+    <testcase name="Incluye http_server_requests_seconds" time="0.004" classname="08ObservabilidadYDocumentacionTcO02ActuatorPrometheusExponeMetricasHttp"/>
+    <testcase name="Incluye métricas de caché" time="0.004" classname="08ObservabilidadYDocumentacionTcO02ActuatorPrometheusExponeMetricasHttp"/>
+  </testsuite>
+  <testsuite name="08 - Observabilidad y documentación / TC-O03 /v3/api-docs documenta los endpoints" id="063425fb-5415-4cca-8010-629858cabeee" timestamp="2026-11-27T17:34:41.300Z" tests="2" failures="0" errors="0" time="0.003">
+    <testcase name="Status 200" time="0.003" classname="08ObservabilidadYDocumentacionTcO03V3ApiDocsDocumentaLosEndpoints"/>
+    <testcase name="OpenAPI incluye /api/rates y /api/hotels/cheapest" time="0.003" classname="08ObservabilidadYDocumentacionTcO03V3ApiDocsDocumentaLosEndpoints"/>
+  </testsuite>
+  <testsuite name="08 - Observabilidad y documentación / TC-O04 Ruta inexistente -> 404" id="6d856056-2bbc-4d96-9297-9a6602ee7b99" timestamp="2026-11-27T17:34:41.300Z" tests="1" failures="0" errors="0" time="0.003">
+    <testcase name="Status 404" time="0.003" classname="08ObservabilidadYDocumentacionTcO04RutaInexistente404"/>
+  </testsuite>
+</testsuites>
