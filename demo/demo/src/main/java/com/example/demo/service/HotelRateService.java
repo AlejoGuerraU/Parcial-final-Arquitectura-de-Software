@@ -27,9 +27,13 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 @Service
 public class HotelRateService {
+
+    /** Propiedades permitidas en el parametro ?sort= (evita 500 por propiedades inexistentes). */
+    static final Set<String> SORTABLE_PROPERTIES = Set.of("pricePerNight", "startDate", "endDate", "seasonName", "id");
 
     private final HotelRepository hotelRepository;
     private final HotelRateRepository hotelRateRepository;
@@ -81,6 +85,13 @@ public class HotelRateService {
         if (currency == null || !currency.trim().matches("^[A-Za-z]{3}$")) {
             throw new BadRequestException("currency must be a 3-letter ISO code");
         }
+
+        pageable.getSort().forEach(order -> {
+            if (!SORTABLE_PROPERTIES.contains(order.getProperty())) {
+                throw new BadRequestException("sort property not allowed: " + order.getProperty()
+                    + ". Allowed: " + String.join(", ", SORTABLE_PROPERTIES.stream().sorted().toList()));
+            }
+        });
 
         String normalizedCity = (city == null || city.isBlank()) ? null : city.trim();
         String normalizedCurrency = currency.trim().toUpperCase(Locale.ROOT);
