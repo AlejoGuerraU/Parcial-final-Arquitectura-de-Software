@@ -4,11 +4,11 @@ FROM maven:3.9.9-eclipse-temurin-21-alpine AS builder
 WORKDIR /app
 
 # Copy pom.xml and cache dependencies
-COPY demo/demo/pom.xml ./
+COPY pom.xml ./
 RUN mvn dependency:go-offline -B || true
 
 # Copy source code and package executable jar
-COPY demo/demo/src ./src
+COPY src ./src
 RUN mvn clean package -DskipTests -B
 
 # Stage 2: Minimal and secure runtime image
